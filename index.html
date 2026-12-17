@@ -105,7 +105,7 @@
   .bar > span { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent2)); transition: width .25s linear; }
 
   .empty { color: var(--muted); font-size: 15px; line-height: 1.6; max-width: 320px; }
-  .controls { min-height: 46px; display: flex; align-items: center; justify-content: center; }
+  .controls { min-height: 46px; display: flex; align-items: center; justify-content: center; gap: 12px; }
   .ctl {
     display: inline-flex;
     align-items: center;
@@ -131,10 +131,10 @@
     background: linear-gradient(90deg, var(--accent), var(--accent2));
     box-shadow: 0 8px 24px rgba(124,92,255,0.35);
   }
-  /* Shuffle shows before playback; Repeat shows while a song is playing */
-  #repeat { display: none; }
+  /* Shuffle shows before playback; Skip + Repeat show while a song is playing */
+  #repeat, #skip { display: none; }
   body.started #shuffle { display: none; }
-  body.started #repeat { display: inline-flex; }
+  body.started #repeat, body.started #skip { display: inline-flex; }
   .hidden { display: none !important; }
 </style>
 </head>
@@ -157,6 +157,10 @@
       <button class="ctl" id="shuffle" aria-pressed="false" aria-label="Shuffle">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></svg>
         <span>Shuffle</span>
+      </button>
+      <button class="ctl" id="skip" aria-label="Skip to next song">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
+        <span>Skip</span>
       </button>
       <button class="ctl" id="repeat" aria-pressed="false" aria-label="Repeat current song">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/><path d="M11 10h1v4"/></svg>
@@ -183,6 +187,7 @@
 
     var shuffleBtn = document.getElementById('shuffle');
     var repeatBtn = document.getElementById('repeat');
+    var skipBtn = document.getElementById('skip');
 
     var order = [];        // play order: indices into TRACKS
     var pos = 0;           // current position within order
@@ -262,6 +267,21 @@
       audio.loop = repeatOne;            // seamlessly loops the current track
       repeatBtn.setAttribute('aria-pressed', repeatOne ? 'true' : 'false');
       if (!audio.paused) label.textContent = statusText();
+    });
+
+    skipBtn.addEventListener('click', function () {
+      if (!started) return;
+      if (pos < order.length - 1) {
+        load(pos + 1);
+        play();
+      } else {
+        // skipping past the last song ends the list
+        audio.pause();
+        document.body.classList.remove('playing', 'started');
+        label.textContent = 'Done';
+        bar.style.width = '100%';
+        started = false;
+      }
     });
 
     go.addEventListener('click', function () {
